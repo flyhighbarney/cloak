@@ -7,7 +7,7 @@
 //     dial the resolved IP (pinned for the connection). Blocks DNS rebinding.
 //   - Post-resolve IP block: RFC1918, link-local, CGNAT, loopback, multicast,
 //     broadcast, and IPv6 equivalents — unless whitelisted by upstream config.
-//   - Refuses cross-host redirects; max 3 same-host redirects.
+//   - Refuses redirects that change scheme or host; max 3 others.
 //
 // See docs/threat-model.md T1 for the threats this defends against.
 package httpclient
@@ -90,10 +90,10 @@ func New(p Policy) *http.Client {
 			if len(via) >= 3 {
 				return fmt.Errorf("%w: too many redirects", api.ErrSSRFBlocked)
 			}
-			// Same-host only.
-			if req.URL.Host != via[0].URL.Host {
-				return fmt.Errorf("%w: cross-host redirect from %s to %s",
-					api.ErrSSRFBlocked, via[0].URL.Host, req.URL.Host)
+			// Same scheme and host only.
+			if !SameOrigin(req, via) {
+				return fmt.Errorf("%w: redirect from %s://%s to %s://%s",
+					api.ErrSSRFBlocked, via[0].URL.Scheme, via[0].URL.Host, req.URL.Scheme, req.URL.Host)
 			}
 			return nil
 		},

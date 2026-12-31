@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -31,9 +32,22 @@ type clientConfig struct {
 	Tenant  string `yaml:"tenant,omitempty"`
 }
 
+// sameOriginOnly refuses a redirect to another scheme or host, because every
+// request here carries the gateway key.
+func sameOriginOnly(req *http.Request, via []*http.Request) error {
+	first := via[0].URL
+	if len(via) >= 10 || !strings.EqualFold(req.URL.Scheme, first.Scheme) || !strings.EqualFold(req.URL.Host, first.Host) {
+		return errors.New("refused redirect")
+	}
+	return nil
+}
+
 func NewApp() *App {
 	return &App{
-		client: &http.Client{Timeout: 30 * time.Second},
+		client: &http.Client{
+			Timeout:       30 * time.Second,
+			CheckRedirect: sameOriginOnly,
+		},
 	}
 }
 

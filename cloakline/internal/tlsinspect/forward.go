@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"cloakline/internal/api"
+	"cloakline/internal/httpclient"
 	"cloakline/internal/audit"
 	"cloakline/internal/crypto/aesbox"
 	"cloakline/internal/dlp/patterns"
@@ -172,7 +173,8 @@ func NewHandler(c HandlerConfig) *Handler {
 		flog:     newForwardLogLimiter(10 * time.Second),
 		recorder: c.Recorder,
 		forwardClient: &http.Client{
-			Timeout: 120 * time.Second,
+			Timeout:       120 * time.Second,
+			CheckRedirect: keepOrigin,
 			// Bypass the hosts-file redirect that transparent interception
 			// installs. Without this, api.anthropic.com resolves to
 			// 127.0.0.1 for OUR process too and we loop into our own
@@ -187,10 +189,21 @@ func NewHandler(c HandlerConfig) *Handler {
 		// ~1 RTT but eliminates the entire class of stale-connection errors that
 		// manifest as "failed to authenticate" in Claude Code.
 		passthroughClient: &http.Client{
-			Timeout: 30 * time.Second,
+			Timeout:       30 * time.Second,
+			CheckRedirect: keepOrigin,
 			Transport: newPassthroughTransport(newBootstrapResolver()),
 		},
 	}
+}
+
+// keepOrigin follows a redirect only within the same scheme and host, since
+// these clients carry the caller's credentials. Any other redirect is handed
+// back to the caller unfollowed, as a proxy should.
+func keepOrigin(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 || !httpclient.SameOrigin(req, via) {
+		return http.ErrUseLastResponse
+	}
+	return nil
 }
 
 // MaxBodyBytes returns the configured request-body cap. Used by the
