@@ -2,7 +2,21 @@
 
 **Use AI without exposing your company's private information.**
 
-A local-first AI security gateway. Drop-in OpenAI / Anthropic compatible. Redacts PII, secrets, and API keys before they leave your network. Blocks prompt injections. Every request is logged. Nothing phones home.
+A local-first AI security gateway. Drop-in OpenAI / Anthropic compatible. Redacts personal data before it leaves your network, and in TLS-inspect mode API keys and other secrets too. Blocks prompt injections in gateway mode. Every request is logged. Nothing phones home.
+
+---
+
+## What each mode detects
+
+| | Gateway mode (`:4000`) | TLS-inspect mode | `cloak scan` |
+|---|---|---|---|
+| SSNs, credit cards, emails | Yes | Yes | Yes |
+| API keys, AWS keys, GitHub tokens, private keys, phone numbers | No | Yes | Yes |
+| Passwords (guessed from the wording) | No | Yes | No |
+| Prompt injection scoring | Yes | No | No |
+| Shown on the admin dashboard | Yes | No | No |
+
+TLS-inspect mode checks the `messages` of a chat request. What happens to each finding (block, redact and so on) is set by the configuration.
 
 ---
 
@@ -26,7 +40,7 @@ npx cloakline dashboard           # open admin UI in browser
 
 ```bash
 git clone https://github.com/flyhighbarney/cloak.git
-cd cloak
+cd cloak/cloakline
 ```
 
 Then, on **Windows CMD**:
@@ -47,7 +61,7 @@ On **macOS**:
 ./scripts/bootstrap.sh
 ```
 
-Each script builds both binaries, trusts the local CA, registers cloakline for auto-start, adds hosts-file entries, and verifies the daemon is listening before declaring success. Windows uses a Scheduled Task on `:443`; macOS uses a LaunchAgent on `:8443` with a `pf` redirect so `:443` traffic still flows through unprivileged. Requires Go 1.22+ on PATH. Full walkthrough and manual steps in [docs/GUIDE.md](docs/GUIDE.md).
+Each script builds both binaries, trusts the local CA, registers cloakline for auto-start, adds hosts-file entries, and verifies the daemon is listening before declaring success. Windows uses a Scheduled Task on `:443`; macOS uses a LaunchAgent on `:8443` with a `pf` redirect so `:443` traffic still flows through unprivileged. Requires Go 1.25+ on PATH. Full walkthrough and manual steps in [docs/GUIDE.md](docs/GUIDE.md).
 
 **Or — no daemon needed, just scan a file offline:**
 
@@ -69,10 +83,10 @@ That's the whole product.
 ## Who this is for
 
 ### 👩‍💻 Developers
-You're already using Cursor / Claude Code / Copilot. This adds a safety layer that catches secrets and PII *before* they reach the model — without changing your workflow. Standalone `cloak scan` gives you a pre-flight check you can run against any file.
+You're already using Cursor / Claude Code / Copilot. This adds a safety layer that catches secrets (TLS-inspect mode) and PII *before* they reach the model — without changing your workflow. Standalone `cloak scan` gives you a pre-flight check you can run against any file.
 
 ### 🧑‍💼 CTOs / Engineering Leaders
-Fixed monthly cost. No per-request pricing you can't cap. Admin dashboard shows exactly what got blocked. Self-host in your VPC in 5 minutes with the included Docker Compose recipe.
+Fixed monthly cost. No per-request pricing you can't cap. Admin dashboard shows what gateway mode blocked and redacted. Self-host in your VPC in 5 minutes with the included Docker Compose recipe.
 
 ### 🛡️ Security Leads
 Open source under Apache 2.0. Read the [threat model](docs/threat-model.md). Runs entirely in your VPC. Real cloud API keys never appear in logs or metrics. Every DLP decision is deterministic and auditable. No telemetry to us.
@@ -85,10 +99,10 @@ Open source under Apache 2.0. Read the [threat model](docs/threat-model.md). Run
 |---|---|---|
 | **OpenAI + Anthropic compatible** | Any SDK works with a base-URL swap. Cursor, Claude Code, Continue, custom scripts — all supported. | [`internal/transport/http/`](internal/transport/http/) |
 | **DLP with 4 action modes** | Allow / Warn / Redact (with reversible tokenization) / Block, per finding kind. | [`internal/stage/dlptier1/`](internal/stage/dlptier1/) |
-| **Prompt injection defense** | 12 curated rules with weighted scoring. No ML dependency. False-positive rate < 1%. | [`internal/stage/injection/`](internal/stage/injection/) |
+| **Prompt injection defense** | 14 curated rules with weighted scoring, in gateway mode. No ML dependency. | [`internal/stage/injection/`](internal/stage/injection/) |
 | **SSRF-hardened outbound** | Blocks `169.254.169.254` (cloud metadata), RFC1918, DNS rebinding, cross-host redirects. | [`internal/httpclient/`](internal/httpclient/) |
 | **Reversible tokenization** | Sensitive text is replaced with a pseudonym before the upstream call, then restored on the response. The model still gives your client back their real name. | [`internal/vault/session/`](internal/vault/session/) |
-| **Admin dashboard** | Server-rendered, zero JS, basic-auth gated. Live view of blocks, redactions, and warnings. | [`internal/adminui/`](internal/adminui/) |
+| **Admin dashboard** | Server-rendered, zero JS, basic-auth gated. Live view of gateway-mode blocks, redactions, and warnings. | [`internal/adminui/`](internal/adminui/) |
 | **Audit trail** | In-memory ring buffer (1000 entries). Never contains plaintext content — only finding kinds and rule IDs. | [`internal/audit/`](internal/audit/) |
 | **Structured logging** | JSON only. Default-redacts every header matching `(?i)(key\|token\|secret\|cookie\|auth)`. | [`internal/obs/log/`](internal/obs/log/) |
 
@@ -124,7 +138,7 @@ Optional and off by default: blocked requests, redactions, warnings and injectio
 
 ```bash
 git clone https://github.com/flyhighbarney/cloak.git
-cd cloak
+cd cloak/cloakline
 export OPENAI_API_KEY=sk-your-real-openai-key
 go run ./cmd/cloakline --config ./configs
 ```
@@ -138,15 +152,16 @@ See [`deploy/README.md`](deploy/README.md). One VPS, one command, HTTPS via Let'
 ### For a developer who just wants the CLI
 
 ```bash
-go install cloakline/cmd/policyctl@latest
+# from the cloakline/ folder of a clone
+go install ./cmd/cloak
 cloak scan file.py
 ```
 
 Or with the local build:
 
 ```bash
-make build-policyctl
-./bin/cloak scan file.py
+make build-cli
+./bin/cloak.exe scan file.py
 ```
 
 ---
@@ -165,7 +180,7 @@ cloak doctor                             # validate config + probe gateway
 cloak chat "summarize this contract"     # send a prompt through the gateway
 ```
 
-`scan` runs the same DLP patterns the gateway uses. Use it in pre-commit hooks, CI, or just before you paste a snippet into ChatGPT.
+`scan` uses the same pattern set as TLS-inspect mode; gateway mode detects only SSNs, credit cards and emails. Use it in pre-commit hooks, CI, or just before you paste a snippet into ChatGPT.
 
 ---
 

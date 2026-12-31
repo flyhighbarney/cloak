@@ -2,7 +2,7 @@
 
 **Use AI freely without exposing your company's private information.**
 
-cloakline is a local-first AI security gateway that sits between your development tools and AI providers (Anthropic, OpenAI). It redacts PII, secrets, and API keys before they leave your machine, blocks prompt injections, and logs every decision — without changing your workflow.
+cloakline is a local-first AI security gateway that sits between your development tools and AI providers (Anthropic, OpenAI). It redacts personal data before it leaves your machine (API keys and other secrets in TLS-inspect mode), blocks prompt injections in gateway mode, and logs every decision — without changing your workflow.
 
 ---
 
@@ -26,7 +26,7 @@ cloakline is a local-first AI security gateway that sits between your developmen
 | Requirement | Detail |
 |---|---|
 | **OS** | Windows 10 22H2 / Windows 11, or macOS 12+ (Monterey and later). Linux compiles and runs `cloak scan` offline, but has no bootstrap script yet — use the manual steps in §2b. |
-| **Go** | 1.22 or later (to build from source) |
+| **Go** | 1.25 or later (to build from source) |
 | **PowerShell** | 5.1+ (Windows, for balloon notifications) |
 | **Admin rights** | Required only to edit `C:\Windows\System32\drivers\etc\hosts`. The daemon itself runs as your normal user account. |
 | **Terminal** | Windows Terminal (recommended) or PowerShell 5.1+. CMD works but UTF-8 box-drawing characters need a Unicode font. |
@@ -100,7 +100,7 @@ From a fresh clone:
 
 The script:
 
-1. **Verifies Go 1.22+ is on PATH** — fast-fails before any sudo prompts
+1. **Verifies Go is on PATH** — fast-fails before any sudo prompts
 2. **Builds** both binaries with `go build`
 3. **Trusts the local inspection CA** — Keychain may prompt for your login password
 4. **Chains to `install.sh`**, which:
@@ -121,7 +121,7 @@ Flags: `--skip-build`, `--skip-trust`.
 
 If any step fails, the hosts file is rolled back automatically so nothing is left in a half-installed state.
 
-Requirements: Go 1.22+ on PATH (unless you use `--skip-build` / `-SkipBuild`).
+Requirements: Go 1.25+ on PATH (unless you use `--skip-build` / `-SkipBuild`).
 
 ### 2c. Manual install (if you prefer step-by-step)
 
@@ -207,7 +207,7 @@ cloakline intercepts and inspects every request silently. If it finds something 
 
 - **HIGH tier** (API keys, passwords, credit cards): redacted silently. The AI receives `[REDACTED_API_KEY]` instead of the real value. A Windows notification appears letting you "Allow session" if the paste was intentional.
 - **MEDIUM tier** (SSNs, emails, phone numbers): tokenised — the AI sees a pseudonym, you see your real data back in the response.
-- **LOW tier** (IPs, URLs, names): passed through, flagged in the dashboard.
+- **LOW tier** (IPs, URLs, names): not treated as secrets. TLS-inspect requests do not appear on the admin dashboard.
 
 Open the dashboard any time:
 
@@ -289,6 +289,8 @@ Run this when something looks off. Every check prints either `✓` or a one-line
 ### `cloak tail`
 
 Live terminal dashboard. Shows real-time stats (total requests, secrets caught, PII redacted, injections blocked) and a scrolling activity log.
+
+The figures and the log cover gateway-mode requests only; TLS-inspect requests are not recorded there. The output below is an illustration.
 
 ```bash
 cloak tail
@@ -735,7 +737,7 @@ There is no auto-update mechanism — updates are always deliberate.
  │     ├── DLP tier 1 (HIGH: redact_one_way)│
  │     ├── DLP tier 2 (MEDIUM: tokenize)   │
  │     ├── DLP tier 3 (LOW: flag only)     │
- │     └── Injection detection             │
+ │     (no injection scoring in this mode) │
  │  4. Forward (possibly modified) body    │
  │  5. Stream response back                │
  └────────────────┬────────────────────────┘
@@ -784,8 +786,8 @@ Request body
     │                         AI sees pseudonym; vault restores original in response
     │
     ├─► DLP tier 3: LOW findings
-    │     ip_address, url_path → flagged in dashboard; body not modified
+    │     ip_address, url_path → flagged; see configs for the action
     │
-    └─► Injection detection
+    └─► Injection detection (gateway mode only)
           Weighted rule scoring; block if score > threshold
 ```
