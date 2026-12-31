@@ -258,8 +258,8 @@ func (h *Handler) Handle(w http.ResponseWriter, r *http.Request, host string) {
 	//     that actually carry user prompts. Everything else (OAuth
 	//     token refresh, model listings, health/status, embeddings,
 	//     files, moderation, etc.) passes through untouched. Without
-	//     this, cloakline's injection scorer can 403 a random OAuth
-	//     refresh whose body happens to hit an injection rule word
+	//     this, a content check could block a random OAuth
+	//     refresh whose body happens to hit a rule word
 	//     — breaking Claude Code auth entirely (see the incident in
 	//     docs/session-notes.md).
 	if !isChatEndpoint(r.URL.Path) {
@@ -404,7 +404,7 @@ func (h *Handler) record(r *http.Request, host, model string, start time.Time, v
 
 // isChatEndpoint reports whether the request path is one of the
 // endpoints that actually carries chat/prompt content. Only these
-// enter the DLP + injection + confirmation pipeline. Everything else
+// enter the DLP + confirmation pipeline. Everything else
 // (OAuth token refresh, listing models, embeddings, moderation,
 // health, etc.) passes through untouched so cloakline can't
 // accidentally break provider auth or API discovery calls.

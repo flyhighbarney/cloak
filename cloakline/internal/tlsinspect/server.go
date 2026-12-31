@@ -23,7 +23,7 @@ type Config struct {
 	// whose SNI/Host isn't in this set are refused. This keeps the
 	// scope narrow: only AI provider hostnames.
 	Hosts []string
-	// StageTimeout bounds DLP + injection scanning.
+	// StageTimeout bounds DLP scanning.
 	StageTimeout time.Duration
 	// ForwardTimeout bounds the outbound (real) request.
 	ForwardTimeout time.Duration

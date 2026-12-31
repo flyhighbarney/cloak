@@ -32,7 +32,7 @@ if (-not $SkipBuild) {
     if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
         Write-Host ""
         Write-Host "  Go compiler not found on PATH." -ForegroundColor Red
-        Write-Host "  Install Go 1.22+ from https://go.dev/dl/ and re-run this script," -ForegroundColor Red
+        Write-Host "  Install Go 1.25+ from https://go.dev/dl/ and re-run this script," -ForegroundColor Red
         Write-Host "  or pre-build the binaries and re-run with -SkipBuild." -ForegroundColor Red
         Write-Host ""
         exit 1
@@ -79,7 +79,7 @@ if (-not $SkipBuild) {
     $go = Get-Command go -ErrorAction SilentlyContinue
     if (-not $go) {
         Write-Host "  Go compiler not found on PATH." -ForegroundColor Red
-        Write-Host "  Install Go 1.22+ from https://go.dev/dl/ and re-run this script," -ForegroundColor Red
+        Write-Host "  Install Go 1.25+ from https://go.dev/dl/ and re-run this script," -ForegroundColor Red
         Write-Host "  or pre-build the binaries and re-run with -SkipBuild." -ForegroundColor Red
         exit 1
     }

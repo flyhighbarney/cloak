@@ -114,24 +114,6 @@ Optional and off by default: blocked requests, redactions, warnings and injectio
 
 ---
 
-## How it compares
-
-| | **cloakline** | LiteLLM | Portkey | Direct-to-OpenAI |
-|---|---|---|---|---|
-| Deployment | Single Go binary + Caddy | Requires Postgres + Redis | SaaS (or heavy self-host) | N/A |
-| DLP | ✅ 4 action modes, reversible tokens | Third-party sidecar | Regex only | ❌ |
-| Prompt injection defense | ✅ Rule-based + scoring | ❌ Bring-your-own webhook | External partner (paid) | ❌ |
-| SSRF hardening on outbound | ✅ Built-in | ❌ | N/A (SaaS) | N/A |
-| OpenAI + Anthropic ingress | ✅ Both natively | ✅ Both | ✅ Both | Single provider |
-| Streaming (SSE) | ✅ | ✅ | ✅ | ✅ |
-| Admin dashboard | ✅ Server-rendered, zero JS | Requires separate UI | ✅ (cloud) | ❌ |
-| Runs in your VPC | ✅ | ✅ | Enterprise tier only | N/A |
-| Pricing | Free (open source), flat SaaS tier | Free → $30k/yr enterprise | Log-based ($9/100k) | Per-token |
-| Telemetry to vendor | **None** | None (OSS) / Enterprise features report | Yes | N/A |
-| Setup time | 5 minutes | 1–2 hours | 15 minutes (cloud) | 0 min |
-
----
-
 ## Quick start
 
 ### For a developer trying it locally

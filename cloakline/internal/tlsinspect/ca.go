@@ -6,8 +6,8 @@
 // The layer:
 //   1. Owns a locally-generated root certificate authority stored on disk.
 //   2. Issues leaf certificates on demand for any SNI presented by a client.
-//   3. Terminates TLS, runs the request body through the same DLP + injection
-//      detectors as the main gateway, and forwards to the real upstream with
+//   3. Terminates TLS, runs chat request bodies through the DLP detectors (there
+//      is no injection scoring here), and forwards to the real upstream with
 //      the client's original authentication headers preserved.
 //   4. On the return path, restores tokenized values so the client sees the
 //      original text.

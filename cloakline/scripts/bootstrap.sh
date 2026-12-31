@@ -2,7 +2,7 @@
 # cloakline one-shot installer — macOS.
 #
 # Does everything from a fresh clone in one command:
-#   1. Verifies Go 1.22+ is on PATH (fast-fail before sudo prompt).
+#   1. Verifies Go 1.25+ is on PATH (fast-fail before sudo prompt).
 #   2. Builds both binaries with `go build`.
 #   3. Trusts the local inspection CA (macOS Keychain security dialog
 #      may appear — click Always Trust).
@@ -56,7 +56,7 @@ printf "  %brepo: %s%b\n\n" "$GY" "$REPO_ROOT" "$NC"
 if [ $SKIP_BUILD -eq 0 ]; then
     if ! command -v go > /dev/null 2>&1; then
         printf "  %bGo compiler not found on PATH.%b\n" "$RE" "$NC"
-        printf "  Install Go 1.22+ from %bhttps://go.dev/dl/%b and re-run,\n" "$CY" "$NC"
+        printf "  Install Go 1.25+ from %bhttps://go.dev/dl/%b and re-run,\n" "$CY" "$NC"
         printf "  or pre-build the binaries and re-run with --skip-build.\n"
         exit 1
     fi
