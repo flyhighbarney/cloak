@@ -1,9 +1,9 @@
 // Package patterns is the shared DLP pattern registry.
 //
-// Both the runtime DLP stage (internal/stage/dlptier1) and the CLI's
-// standalone scanner (cmd/cloak scan) call into this package so
-// detection behavior is identical whether a finding surfaces at request
-// time or during a pre-send dev-side scan.
+// TLS inspection (internal/tlsinspect) and the CLI's standalone scanner
+// (cmd/cloak scan) use this package. The gateway's DLP stage
+// (internal/stage/dlptier1) does not: it has its own, smaller set covering
+// SSNs, credit cards and emails.
 package patterns
 
 import (

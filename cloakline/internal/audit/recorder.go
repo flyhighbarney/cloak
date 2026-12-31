@@ -67,6 +67,8 @@ type Recorder struct {
 	lifeSecretsCaught     uint64
 	lifePIIRedacted       uint64
 	lifeInjectionsBlocked uint64
+
+	sink func(Entry) // optional; see SetSink
 }
 
 // New returns a Recorder that holds the most-recent `capacity` entries.
@@ -81,6 +83,14 @@ func New(capacity int) *Recorder {
 	}
 }
 
+// SetSink registers a function that is also given every recorded entry, for
+// example to export findings. It must not block. Call it before serving.
+func (r *Recorder) SetSink(sink func(Entry)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.sink = sink
+}
+
 // Record appends an entry. The oldest entry is overwritten if full.
 // The lifetime counters advance atomically with the ring write.
 func (r *Recorder) Record(e Entry) {
@@ -89,6 +99,10 @@ func (r *Recorder) Record(e Entry) {
 	}
 	hadSecret, hadPII := Classify(e.DLPFindings)
 	r.mu.Lock()
+	sink := r.sink
+	if sink != nil {
+		defer sink(e) // deferred first, so it runs after the unlock
+	}
 	defer r.mu.Unlock()
 	r.entries[r.head] = e
 	r.head = (r.head + 1) % r.capacity

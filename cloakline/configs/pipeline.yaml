@@ -42,8 +42,9 @@ budgets:
 #      root CA (~/.config/cloakline/ca/). Trust it via: cloak trust install.
 #   2. Point CLI tools at 127.0.0.1 for the AI provider hostnames listed
 #      below (via /etc/hosts or the OS proxy setting).
-#   3. Every request is scanned by the same DLP + injection detectors as
-#      the main gateway. User's auth headers pass through untouched.
+#   3. Chat requests are scanned by data-loss detectors only; there is no
+#      prompt-injection scoring in this mode. User's auth headers pass through
+#      untouched.
 # See docs/inspect.md for the full setup.
 inspect:
   enabled: true
@@ -57,7 +58,9 @@ inspect:
 
 dlp:
   # Default posture: tokenize personal data so the round-trip works
-  # transparently. Credentials still block outright.
+  # transparently. Credentials still block outright. The credential and
+  # password rules apply to TLS inspection; gateway mode detects only ssn,
+  # credit_card and email.
   default: redact
   actions:
     ssn: redact           # tokenize + restore on response

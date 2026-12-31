@@ -17,7 +17,7 @@ This is the same DLP/SWG (Secure Web Gateway) pattern that every corporate web f
     │   1. Terminates TLS with a leaf     │
     │      cert issued by our local CA    │
     │   2. Reads request body             │
-    │   3. Runs DLP + injection scoring   │
+    │   3. Runs DLP (no injection scan)   │
     │   4. Redacts or blocks per policy   │
     │   5. Forwards to real host          │
     │      (validated system TLS)         │

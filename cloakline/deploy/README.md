@@ -1,5 +1,9 @@
 # Deployment — Solo Founder Quickstart
 
+> **This deployment is untested.** CI builds and health-checks the Docker image and checks that the Compose file parses. It does not start Compose, Caddy or HTTPS.
+>
+> **Before exposing it:** replace the development key in `../configs/principals.yaml`. It is public in this repository, and anyone who has it can spend your API credit.
+
 Deploy `cloakline` on a single small VPS with auto-HTTPS. Total cost: **$0–$6/month** until first customer.
 
 ## What you get

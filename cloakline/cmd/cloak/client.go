@@ -3,11 +3,14 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"strings"
 	"time"
+
+	"cloakline/internal/httpclient"
 )
 
 // httpClient wraps the CLI's HTTP client with the loaded config.
@@ -19,7 +22,17 @@ type httpClient struct {
 func newClient(cfg *clientConfig) *httpClient {
 	return &httpClient{
 		cfg:    cfg,
-		client: &http.Client{Timeout: 30 * time.Second},
+		client: &http.Client{
+			Timeout: 30 * time.Second,
+			// Every request carries the gateway key; do not let a redirect
+			// move it to another scheme or host.
+			CheckRedirect: func(req *http.Request, via []*http.Request) error {
+				if len(via) >= 10 || !httpclient.SameOrigin(req, via) {
+					return errors.New("refused redirect")
+				}
+				return nil
+			},
+		},
 	}
 }
 

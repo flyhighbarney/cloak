@@ -69,7 +69,16 @@ func (s *Stage) Modes() api.ModeSet         { return api.ModesOf(api.ModeUnary, 
 func (s *Stage) Run(ctx context.Context, r *api.Request, bus api.SignalBus) error {
 	var total int
 	var matched []Match
-	for _, m := range r.Messages {
+	// DLP runs at the same time and rewrites r.Messages, so score the copy
+	// taken before it. Without one (a caller outside the pipeline), read the
+	// request itself.
+	messages := r.Messages
+	if v, ok := bus.Get(extracttext.SignalOriginalMessages); ok {
+		if original, ok := v.([]api.Message); ok {
+			messages = original
+		}
+	}
+	for _, m := range messages {
 		// Only user and tool-output content is scored. Assistant and system
 		// content is our own; scoring it would be self-suspicion.
 		if m.Role != api.RoleUser && m.Role != api.RoleTool {

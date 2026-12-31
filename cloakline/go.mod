@@ -2,7 +2,7 @@ module cloakline
 
 go 1.25.0
 
-toolchain go1.26.5
+toolchain go1.26.12
 
 require (
 	github.com/google/cel-go v0.20.1
