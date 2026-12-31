@@ -94,6 +94,12 @@ Open source under Apache 2.0. Read the [threat model](docs/threat-model.md). Run
 
 ---
 
+## Sending findings to a security platform
+
+Optional and off by default: blocked requests, redactions, warnings and injection scores can be sent as [OCSF Detection Finding](https://schema.ocsf.io/1.4.0/classes/detection_finding) events, with OAuth 2.0 client credentials and an on-disk retry queue. Events carry finding kinds and IDs, not prompt text. It has been **tested only against a mock platform in this repository**, not against any real product. See [docs/findings-export.md](docs/findings-export.md).
+
+---
+
 ## How it compares
 
 | | **cloakline** | LiteLLM | Portkey | Direct-to-OpenAI |

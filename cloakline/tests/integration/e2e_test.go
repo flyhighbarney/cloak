@@ -54,6 +54,7 @@ type fixture struct {
 	mockUpstream  *httptest.Server
 	upstreamCalls []mockCall // recorded requests to upstream
 	cancel        context.CancelFunc
+	recorder      *audit.Recorder
 }
 
 type mockCall struct {
@@ -127,6 +128,7 @@ func setupFixture(t *testing.T) *fixture {
 	// Vault + stages.
 	vault := session.New()
 	recorder := audit.New(100)
+	fx.recorder = recorder
 	budgetStore := budget.NewStore(map[api.BudgetRef]budget.Limits{
 		"default": {DailyRequests: 1000},
 	})

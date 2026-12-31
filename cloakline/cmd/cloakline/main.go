@@ -26,6 +26,7 @@ import (
 	"cloakline/internal/backup"
 	"cloakline/internal/config"
 	"cloakline/internal/engine"
+	"cloakline/internal/export"
 	"cloakline/internal/httpclient"
 	"cloakline/internal/keyvault"
 	"cloakline/internal/notify"
@@ -77,10 +78,14 @@ func runUpdate() error {
 func run() error {
 	configDir := flag.String("config", "./configs", "Path to config directory")
 	healthcheck := flag.Bool("healthcheck", false, "Probe the local admin /healthz endpoint and exit 0 on success")
+	exportList := flag.Bool("export-list", false, "Print the findings held by the export platform and exit")
 	flag.Parse()
 
 	if *healthcheck {
 		return runHealthcheck()
+	}
+	if *exportList {
+		return runExportList(os.Stdout)
 	}
 
 	// Log level from env; defaults to info.
@@ -237,6 +242,23 @@ func run() error {
 	// Audit recorder for /admin dashboard.
 	recorder := audit.New(1000)
 
+	// Optional export of findings to a security platform. Off unless
+	// CLOAK_EXPORT_URL is set; see docs/findings-export.md.
+	exportCfg, exportOn, err := export.FromEnv()
+	if err != nil {
+		return err
+	}
+	var exporter *export.Exporter
+	if exportOn {
+		exporter, err = export.New(exportCfg, logger)
+		if err != nil {
+			return err
+		}
+		defer exporter.Close()
+		recorder.SetSink(exporter.Record)
+		logger.Info("export.enabled", log.Fields{"queue_dir": exportCfg.QueueDir})
+	}
+
 	// Policy engine.
 	polEng, err := policycel.NewEngine()
 	if err != nil {
@@ -351,7 +373,7 @@ func run() error {
 
 	// Optional: start the TLS inspection module as a background goroutine.
 	if ir.Inspect.Enabled {
-		if err := startInspect(ctx, cancel, ir, dlpActions, prefsStore, logger, adminHandler, notifier); err != nil {
+		if err := startInspect(ctx, cancel, ir, dlpActions, prefsStore, logger, adminHandler, notifier, exporter); err != nil {
 			return fmt.Errorf("tlsinspect: %w", err)
 		}
 	}
@@ -445,6 +467,7 @@ func startInspect(
 	logger *log.Logger,
 	adminHandler *adminui.Handler,
 	notifier notify.Notifier,
+	exporter *export.Exporter, // nil when export is off
 ) error {
 	caDir := ir.Inspect.CADir
 	if caDir == "" {
@@ -472,6 +495,12 @@ func startInspect(
 	}
 	if prefsStore != nil {
 		handlerCfg.Prefs = prefsStore
+	}
+	// TLS-inspect requests go to the exporter only; the dashboard's audit
+	// buffer is left as it was. The nil check avoids a non-nil interface
+	// holding a nil pointer.
+	if exporter != nil {
+		handlerCfg.Recorder = exporter
 	}
 	handler := tlsinspect.NewHandler(handlerCfg)
 
