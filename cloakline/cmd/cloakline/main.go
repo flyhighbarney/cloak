@@ -129,6 +129,7 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
 	}
+	applyEnvOverrides(ir, os.Getenv)
 	logger.Info("config.loaded", log.Fields{
 		"hash":       ir.Hash,
 		"env":        string(ir.Env),

@@ -153,3 +153,47 @@ jobs:
         run: |
           go install golang.org/x/vuln/cmd/govulncheck@latest
           govulncheck ./...
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloakline
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t cloakline:ci .
+
+      # The key is a placeholder. Nothing here calls a provider or needs a secret.
+      - name: Start container
+        run: |
+          docker run -d --name cloakline -e OPENAI_API_KEY=placeholder \
+            -p 127.0.0.1:4000:4000 cloakline:ci
+
+      - name: Wait for /healthz
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4000/healthz; then exit 0; fi
+            sleep 1
+          done
+          echo "::error::/healthz did not answer within 30 seconds"
+          exit 1
+
+      - name: Run the container health check
+        run: docker exec cloakline /cloakline --healthcheck
+
+      - name: Show container logs
+        if: always()
+        run: docker logs cloakline || true
+
+      # Checks that the file parses. It does not start Caddy or request a
+      # certificate.
+      - name: Check the compose file
+        env:
+          DOMAIN: gateway.example.com
+          ADMIN_EMAIL: ci@example.com
+          ADMIN_PASSWORD_HASH: placeholder
+          OPENAI_API_KEY: placeholder
+        run: docker compose -f deploy/docker-compose.yml config --quiet

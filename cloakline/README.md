@@ -86,7 +86,7 @@ That's the whole product.
 You're already using Cursor / Claude Code / Copilot. This adds a safety layer that catches secrets (TLS-inspect mode) and PII *before* they reach the model — without changing your workflow. Standalone `cloak scan` gives you a pre-flight check you can run against any file.
 
 ### 🧑‍💼 CTOs / Engineering Leaders
-Fixed monthly cost. No per-request pricing you can't cap. Admin dashboard shows what gateway mode blocked and redacted. Self-host in your VPC in 5 minutes with the included Docker Compose recipe.
+Fixed monthly cost. No per-request pricing you can't cap. Admin dashboard shows what gateway mode blocked and redacted. Packaged as a Docker image.
 
 ### 🛡️ Security Leads
 Open source under Apache 2.0. Read the [threat model](docs/threat-model.md). Runs entirely in your VPC. Real cloud API keys never appear in logs or metrics. Every DLP decision is deterministic and auditable. No telemetry to us.
@@ -127,9 +127,17 @@ go run ./cmd/cloakline --config ./configs
 
 Now point any OpenAI SDK at `http://localhost:4000/v1` with the dev virtual key `sk-gw-dev-alpha-000000000000` from [`configs/principals.yaml`](configs/principals.yaml).
 
-### For a team deploying to production
+### Docker
 
-See [`deploy/README.md`](deploy/README.md). One VPS, one command, HTTPS via Let's Encrypt, total cost $1–$6/month until first customer.
+```bash
+# from the cloakline/ folder of a clone
+docker build -t cloakline .
+docker run -e OPENAI_API_KEY=your-key -p 127.0.0.1:4000:4000 cloakline
+```
+
+**What CI checks:** the image builds; a container started with a placeholder key answers `/healthz` and passes `cloakline --healthcheck`; and [`deploy/docker-compose.yml`](deploy/docker-compose.yml) parses. No request is sent to a model provider. The image runs gateway mode only, with TLS inspection off.
+
+**Not tested:** the full deployment in [`deploy/`](deploy/README.md) (Compose with Caddy and HTTPS). It has never been started by CI. The shipped [`configs/principals.yaml`](configs/principals.yaml) holds a development key that is public in this repository: replace it before anyone else can reach the gateway.
 
 ### For a developer who just wants the CLI
 
@@ -206,7 +214,8 @@ This is a deliberate architectural constraint. When you outgrow it, [`docs/tripw
 - Redacting structured logs
 - Prometheus metrics with fixed vocabulary
 - Read-only admin dashboard
-- Docker Compose + Caddy deployment recipe
+- Docker image (built and health-checked in CI)
+- Docker Compose + Caddy files (untested as a deployment)
 - `cloak` CLI (scan, chat, doctor, login)
 
 **Planned (each has a tripwire in [docs/tripwires.md](docs/tripwires.md)):**

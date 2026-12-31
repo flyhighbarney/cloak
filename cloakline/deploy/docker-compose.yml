@@ -32,7 +32,7 @@ services:
     build:
       context: ..
       dockerfile: Dockerfile
-    image: policyd:local
+    image: cloakline:local
     restart: unless-stopped
     expose:
       - "4000"
@@ -43,10 +43,12 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Lets Caddy reach the admin listener. It is not published on the host,
+      # and Caddy asks for a password in front of it.
+      CLOAKLINE_ADMIN_LISTEN: "0.0.0.0:4001"
     healthcheck:
-      test: ["CMD", "/policyd", "--config", "/configs", "--healthcheck"]
-      # Fallback: the distroless image has no shell, so we invoke policyd itself.
-      # If --healthcheck isn't implemented yet, use the wget-based image path below.
+      # The image has no shell, so the daemon checks itself.
+      test: ["CMD", "/cloakline", "--healthcheck"]
       interval: 10s
       timeout: 3s
       retries: 5
